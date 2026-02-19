@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avatar Maker</title>
+
+<style>
+* {
+    outline: none !important;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #f3f5f8;
+    display: flex;
+    justify-content: center;
+}
+
+button {
+    outline: none !important;
+    border: none;
+}
+
+.app {
+    width: 100%;
+    max-width: 420px;
+    min-height: 100vh;
+    background: #ffffff;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 16px 30px 16px;
+    box-sizing: border-box;
+}
+
+.header {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+.avatar {
+    position: relative;
+    width: 260px;
+    height: 260px;
+    margin: 0 auto 24px auto;
+    pointer-events: none;
+}
+
+.avatar-bg {
+    position: absolute;
+    inset: 0;
+    background-image: url('assets/Bg.svg');
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    -webkit-user-drag: none;
+    user-drag: none;
+    pointer-events: none;
+}
+
+.arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(25,118,210,0.95);
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.arrow-left { left: -60px; }
+.arrow-right { right: -60px; }
+
+.step-title {
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 14px;
+}
+
+.step-buttons {
+    display: flex;
+    gap: 12px;
+}
+
+.step-btn {
+    flex: 1;
+    height: 48px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.back { background: #e0e0e0; }
+.next { background: #1976d2; color: white; }
+
+.random-btn {
+    margin-bottom: 16px;
+    height: 44px;
+    border-radius: 8px;
+    background: #ff9800;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+    <div class="header">Создание аватара</div>
+
+    <div class="avatar">
+        <div class="avatar-bg"></div>
+        <img id="face">
+        <img id="hair">
+        <img id="eyes">
+        <img id="mouth">
+        <img id="glasses" style="display:none;">
+        <button class="arrow arrow-left" tabindex="-1" onclick="change(-1)">◀</button>
+        <button class="arrow arrow-right" tabindex="-1" onclick="change(1)">▶</button>
+    </div>
+
+    <div class="step-title" id="stepTitle"></div>
+
+    <button id="randomBtn" class="random-btn" onclick="randomize()">Случайная генерация</button>
+
+    <div class="step-buttons">
+        <button class="step-btn back" onclick="prevStep()">Назад</button>
+        <button class="step-btn next" onclick="nextStep()">Далее</button>
+    </div>
+
+</div>
+
+<script>
+const steps = [
+    { title: "Выберите лицо", key: "face", folder: "faces/Face", count: 8, min: 1 },
+    { title: "Выберите прическу", key: "hair", folder: "hairs/Hair", count: 32, min: 1 },
+    { title: "Выберите глаза", key: "eyes", folder: "eyes/Eye", count: 6, min: 1 },
+    { title: "Выберите рот", key: "mouth", folder: "mouths/Mouth", count: 10, min: 1 },
+    { title: "Выберите очки (необязательно)", key: "glasses", folder: "glasses/glasses", count: 3, min: 0 }
+];
+
+let currentStep = 0;
+
+let state = {
+    face: 1,
+    hair: 1,
+    eyes: 1,
+    mouth: 1,
+    glasses: 0
+};
+
+function pad(n) {
+    return n.toString().padStart(2, "0");
+}
+
+function updateStepUI() {
+    const step = steps[currentStep];
+    document.getElementById("stepTitle").innerText = `Шаг ${currentStep + 1}: ${step.title}`;
+    document.getElementById("randomBtn").style.display = currentStep === 0 ? "block" : "none";
+    document.querySelector(".back").style.visibility = currentStep === 0 ? "hidden" : "visible";
+    const nextBtn = document.querySelector(".next");
+    if (currentStep === steps.length - 1) {
+        nextBtn.innerText = "Сохранить";
+        nextBtn.style.background = "#4caf50";
+    } else {
+        nextBtn.innerText = "Далее";
+        nextBtn.style.background = "#1976d2";
+    }
+}
+
+function updateLayer(key) {
+    const step = steps.find(s => s.key === key);
+    const value = state[key];
+    const img = document.getElementById(key);
+    if (key === "glasses" && value === 0) {
+        img.style.display = "none";
+        return;
+    }
+    img.src = `assets/${step.folder}${pad(value)}.svg`;
+    img.style.display = "block";
+}
+
+function change(direction) {
+    const step = steps[currentStep];
+    let value = state[step.key];
+    value += direction;
+    if (value < step.min) value = step.count;
+    if (value > step.count) value = step.min;
+    state[step.key] = value;
+    updateLayer(step.key);
+}
+
+function nextStep() {
+    if (currentStep === steps.length - 1) {
+        saveAvatar();
+        return;
+    }
+    currentStep++;
+    updateStepUI();
+}
+
+function prevStep() {
+    if (currentStep > 0) {
+        currentStep--;
+        updateStepUI();
+    }
+}
+
+function randomize() {
+    state.face = rand(1, 8);
+    state.hair = rand(1, 32);
+    state.eyes = rand(1, 6);
+    state.mouth = rand(1, 10);
+    state.glasses = rand(0, 3);
+    Object.keys(state).forEach(updateLayer);
+}
+
+function rand(min, max){
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function saveAvatar() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 260;
+    canvas.height = 260;
+    const ctx = canvas.getContext("2d");
+
+    const bg = new Image();
+    bg.src = getComputedStyle(document.querySelector(".avatar-bg")).backgroundImage.slice(5, -2);
+
+    const layers = [
+        document.getElementById("face"),
+        document.getElementById("hair"),
+        document.getElementById("eyes"),
+        document.getElementById("mouth"),
+        document.getElementById("glasses")
+    ];
+
+    bg.onload = () => {
+        ctx.drawImage(bg, 0, 0, 260, 260);
+
+        let index = 0;
+
+        function drawNext() {
+            if (index >= layers.length) {
+                const link = document.createElement("a");
+                link.download = "avatar.png";
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+                return;
+            }
+
+            const img = layers[index];
+            index++;
+
+            if (!img || img.style.display === "none") {
+                drawNext();
+                return;
+            }
+
+            const temp = new Image();
+            temp.src = img.src;
+            temp.onload = () => {
+                ctx.drawImage(temp, 0, 0, 260, 260);
+                drawNext();
+            };
+        }
+
+        drawNext();
+    };
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    randomize();
+    updateStepUI();
+});
+</script>
+
+</body>
+</html>
